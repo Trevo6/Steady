@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steady</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e4a4f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Steady">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c191b);--ink:light-dark(#13282a,#e8eeec);--mute:light-dark(#5a6c6d,#9db0af);--line:light-dark(#dde5e3,#21373a);--card:light-dark(#f2f6f5,#122527);--teal:#0e4a4f;--teal2:#0b3a3e;--sand:#f2e8d8;--acc:#ff7a59;--good:#3aa784;--slip:#d2a06b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:76px}
+h1,h2,h3{line-height:1.08;margin:0 0 .4em;font-weight:800}h2{font-size:clamp(26px,5vw,36px)}h3{font-size:18px}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;background:var(--card);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 18px}
+.muted{color:var(--mute)}.small{font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;max-width:180px;text-align:center;padding:14px 4px;color:var(--mute);text-decoration:none;font-weight:600;font-size:15px}
+nav a.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
+</style>
+<nav><a href="#home" data-v="home">Today</a><a href="#log" data-v="log">Log</a><a href="#patterns" data-v="patterns">Patterns</a><a href="#toolkit" data-v="toolkit">Toolkit</a></nav>
+
+<!-- HOME -->
+<style>
+.hero{background:var(--teal);color:var(--sand);padding:28px 0 34px}
+.hero .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.hero .brand{font-weight:800;font-size:15px;letter-spacing:.02em;opacity:.8}
+.big{display:grid;place-items:center;padding:26px 0 22px}
+#urgeBtn{width:min(64vw,230px);aspect-ratio:1;border-radius:50%;background:var(--acc);color:#2a0f06;border:0;font-size:22px;font-weight:800;line-height:1.15;padding:20px;box-shadow:0 0 0 14px rgba(255,122,89,.18),0 0 0 30px rgba(255,122,89,.08)}
+#urgeBtn:active{transform:scale(.97)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}
+.stats b{display:block;font-size:clamp(30px,8vw,44px);line-height:1;color:#fff}
+.stats span{font-size:13px;opacity:.85}
+.sec{padding:26px 0;border-bottom:1px solid var(--line)}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0 6px}
+.strip button{min-height:44px;padding:0;border-radius:10px;font-size:13px;color:var(--mute)}
+.strip .g{background:var(--good);border-color:var(--good);color:#fff}
+.strip .s{background:var(--slip);border-color:var(--slip);color:#2b1a08}
+.strip .t{outline:2px solid var(--ink);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.primary{background:var(--teal);color:var(--sand);border-color:var(--teal)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+</style>
+<main id="v-home">
+<section class="hero"><div class="wrap">
+<div class="top"><span class="brand">Steady</span><span id="today" class="small"></span></div>
+<div class="big"><button id="urgeBtn">I'm having an urge</button></div>
+<div class="stats"><div><b id="stSince">0</b><span>days since last slip</span></div><div><b id="stGood">0</b><span>good days marked</span></div><div><b id="stRes">0</b><span>urges ridden out</span></div></div>
+</div></section>
+<section class="sec"><div class="wrap">
+<h3>How's today going?</h3>
+<div class="row"><button class="primary" id="markGood">Good day so far</button><button id="markSlip">I slipped</button></div>
+<p class="small muted" id="todayState"></p>
+</div></section>
+<style>
+.hh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.dsw{display:flex;gap:4px}.dsw button{min-height:38px;font-size:14px}.dsw .on{background:var(--teal);color:var(--sand);border-color:var(--teal)}
+#habits{display:grid;gap:8px;margin:12px 0 6px}
+.habit{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px}
+.habit.done{border-color:var(--good)}.habit.miss{border-color:var(--slip)}
+.hn{display:grid;gap:4px;font-weight:600}
+.hb{padding:0;width:44px;border-radius:50%;font-size:17px;font-weight:800;color:var(--mute);background:var(--bg)}
+.hb.ok[aria-pressed=true]{background:var(--good);border-color:var(--good);color:#fff}
+.hb.no[aria-pressed=true]{background:var(--slip);border-color:var(--slip);color:#2b1a08}
+.wk{display:flex;gap:3px;align-items:center;font-size:13px;color:var(--mute)}
+.wk i{width:7px;height:14px;border-radius:2px;background:var(--line)}.wk i.d{background:var(--good)}.wk i.m{background:var(--slip)}
+.wk b{margin-left:6px;font-weight:600}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--mute)}
+#hSug{margin:4px 0 12px}
+</style>
+<section class="sec"><div class="wrap">
+<div class="hh"><h3 style="margin:0">Daily habits</h3><div class="dsw"><button id="hdT" class="on">Today</button><button id="hdY">Yesterday</button></div></div>
+<div id="habits"></div>
+<details id="hEdit"><summary>Add or remove habits</summary>
+<p class="small muted" style="margin:0 0 6px">Mark each habit ✓ if you did it or ✕ if you didn't. Tap again to clear. Tap an idea to start from it, then change the number to suit you.</p>
+<div class="chips" id="hSug"></div>
+<form class="add" id="hAdd"><input type="text" id="hName" placeholder="e.g. Under 2 hours of screen time"><button>Add</button></form>
+<ul class="list" id="hList"></ul>
+</details>
+</div></section>
+<section class="sec"><div class="wrap">
+<h3>Last four weeks</h3>
+<p class="small muted" style="margin:0">Tap a day to change it: unmarked → good → slip.</p>
+<div class="strip" id="strip"></div>
+<div class="legend"><span><i style="background:var(--good)"></i>Good</span><span><i style="background:var(--slip)"></i>Slip</span><span><i style="border:1px solid var(--line)"></i>Not marked</span></div>
+</div></section>
+<section class="sec" style="border:0"><div class="wrap">
+<h3>Your reasons</h3><ul id="homeReasons" style="padding-left:20px;margin:0"></ul>
+</div></section>
+</main>
+
+<!-- LOG -->
+<style>
+.form{display:grid;gap:18px;padding:24px 0}
+label.f{display:grid;gap:6px;font-weight:600}
+input[type=datetime-local],textarea,input[type=text]{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+textarea{min-height:76px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border-radius:999px;font-weight:600;font-size:15px}
+.chips button.on{background:var(--teal);color:var(--sand);border-color:var(--teal)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;cursor:pointer}
+.seg input{position:absolute;opacity:0}
+.seg input:checked+span{color:var(--acc)}
+.seg label:has(input:checked){border-color:var(--teal);background:var(--teal);color:var(--sand)}
+.seg label:has(input:focus-visible){outline:3px solid var(--acc)}
+.refl{border-left:4px solid var(--slip);padding:4px 0 4px 16px;display:grid;gap:14px}
+.hist{display:grid;gap:10px;padding-bottom:30px}
+.ent{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.ent header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
+.tag{font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px}
+.tag.r{background:var(--good);color:#fff}.tag.sl{background:var(--slip);color:#2b1a08}
+.ent p{margin:6px 0 0;font-size:15px;white-space:pre-wrap}
+.ent .del{min-height:36px;font-size:13px;margin-top:8px;background:none}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--teal);color:var(--sand);padding:10px 18px;border-radius:999px;font-weight:600;z-index:20}
+</style>
+<main id="v-log" hidden><div class="wrap">
+<form class="form" id="logForm">
+<h2 style="margin-top:8px">Log an urge or a slip</h2>
+<label class="f">When<input type="datetime-local" id="f-when"></label>
+<label class="f">How strong was it? <span class="muted" id="intOut">5 / 10</span><input type="range" id="f-int" min="1" max="10" value="5"></label>
+<div class="f" style="display:grid;gap:8px"><b>What was going on?</b><div class="chips" id="trigChips"></div></div>
+<label class="f">Anything else about the moment<textarea id="f-note" placeholder="Where you were, what happened just before"></textarea></label>
+<label class="f">What did you do?<textarea id="f-did" placeholder="Walked, texted a friend, went to bed…"></textarea></label>
+<div class="f" style="display:grid;gap:8px"><b>How did it end?</b>
+<div class="seg"><label><input type="radio" name="out" id="o-res" value="resisted" checked><span>Rode it out</span></label><label><input type="radio" name="out" id="o-slip" value="slipped"><span>I slipped</span></label></div></div>
+<div class="refl" id="refl" hidden>
+<p style="margin:0"><b>A slip is information, not a verdict.</b> <span class="muted">A few honest answers make the next urge easier to see coming.</span></p>
+<label class="f">What led up to it?<textarea id="r-before"></textarea></label>
+<label class="f">What were you feeling, or needing?<textarea id="r-feel"></textarea></label>
+<label class="f">What could help next time?<textarea id="r-next"></textarea></label>
+<label class="f">One small step you'll take now<input type="text" id="r-step" placeholder="Shower, go to bed, text someone"></label>
+</div>
+<button class="primary" type="submit" style="min-height:52px">Save</button>
+</form>
+<h3>History</h3>
+<div class="hist" id="hist"></div>
+</div></main>
+
+<!-- PATTERNS -->
+<style>
+.bars{display:grid;gap:10px;margin:12px 0 4px}
+.bar{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:15px}
+.bar .tr{height:22px;background:var(--card);border-radius:6px;overflow:hidden;display:flex}
+.bar .a{background:var(--good)}.bar .b{background:var(--slip)}
+.bar em{font-style:normal;text-align:right;font-weight:800}
+.find{font-size:clamp(22px,4.6vw,30px);font-weight:800;line-height:1.2;margin:24px 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.kpis div{background:var(--card);border-radius:14px;padding:14px}
+.kpis b{display:block;font-size:30px;line-height:1}
+.kpis span{font-size:13px;color:var(--mute)}
+</style>
+<main id="v-patterns" hidden><div class="wrap" style="padding-bottom:30px">
+<div id="patEmpty"><h2 style="margin-top:26px">Patterns</h2><p class="muted">Log a few urges and this page will show what tends to set them off, and when. Three or more entries is enough to start.</p></div>
+<div id="patBody" hidden>
+<p class="find" id="finding"></p>
+<div class="kpis"><div><b id="kTot">0</b><span>urges logged</span></div><div><b id="kRate">0%</b><span>ridden out</span></div><div><b id="kInt">0</b><span>average strength</span></div></div>
+<div class="legend"><span><i style="background:var(--good)"></i>Rode it out</span><span><i style="background:var(--slip)"></i>Slipped</span></div>
+<h3 style="margin-top:22px">What was going on</h3><div class="bars" id="bTrig"></div>
+<h3 style="margin-top:22px">Time of day</h3><div class="bars" id="bTime"></div>
+<h3 style="margin-top:22px">Day of the week</h3><div class="bars" id="bDay"></div>
+</div>
+</div></main>
+
+<!-- TOOLKIT -->
+<style>
+.list{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}
+.list li{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:6px 6px 6px 14px}
+.list li span{flex:1}
+.list li button{min-height:40px;background:none;border:0;color:var(--mute)}
+.add{display:flex;gap:8px}.add input{flex:1}
+.note{background:var(--sand);color:#3a2c18;border-radius:12px;padding:10px 14px;font-size:14px}
+</style>
+<main id="v-toolkit" hidden><div class="wrap" style="padding-bottom:30px">
+<section class="sec"><h2>Your reasons</h2>
+<p class="muted small" style="margin:0">Why this matters to you. These show up whenever you press the urge button.</p>
+<p class="note" id="exNote" hidden>The reasons and swaps below are starter examples. Replace them with your own.</p>
+<ul class="list" id="lReasons"></ul>
+<form class="add" data-k="reasons"><input type="text" id="addReason" placeholder="Add a reason"><button>Add</button></form>
+</section>
+<section class="sec"><h2>Swaps</h2>
+<p class="muted small" style="margin:0">Things you can do instead, picked so they get you out of the moment.</p>
+<ul class="list" id="lSwaps"></ul>
+<form class="add" data-k="swaps"><input type="text" id="addSwap" placeholder="Add a swap"><button>Add</button></form>
+</section>
+<style>
+.ckl{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}
+.ckl input{width:22px;height:22px;flex:none;accent-color:var(--teal)}
+#rText{min-height:240px;margin-top:12px;font-size:14px;line-height:1.45}
+</style>
+<section class="sec"><h2>Share for feedback</h2>
+<p class="muted small" style="margin:0">Turns your log into plain text you can paste into a chat with Claude, or give to someone you trust.</p>
+<div class="dsw" id="rgSel" style="margin:14px 0 6px"><button data-n="7" class="on">Last 7 days</button><button data-n="30">Last 30 days</button><button data-n="0">Everything</button></div>
+<label class="ckl"><input type="checkbox" id="rNotes" checked>Include what I wrote in notes and reflections</label>
+<div class="row" style="margin-top:10px"><button class="primary" id="rMake">Create summary</button></div>
+<div id="rOut" hidden><textarea id="rText" readonly aria-label="Summary text"></textarea>
+<div class="row" style="margin-top:8px"><button class="primary" id="rCopy">Copy</button><button id="rShare" hidden>Share…</button></div>
+<p class="small muted">Then paste it into your chat with Claude and ask for feedback.</p></div>
+</section>
+<section class="sec" style="border:0"><h2>Your data</h2>
+<p class="muted small">Everything is saved only in this browser on this device. Nothing is sent anywhere. Copy a backup now and then, so clearing your browser doesn't wipe it.</p>
+<div class="row"><button id="bkCopy">Copy backup</button></div>
+<label class="f" style="margin-top:14px">Restore from a backup<textarea id="bkIn" placeholder="Paste a backup here"></textarea></label>
+<div class="row" style="margin-top:8px"><button id="bkLoad">Restore</button><button id="wipe">Erase everything</button></div>
+</section>
+</div></main>
+
+<!-- URGE MODE -->
+<style>
+#urge{position:fixed;inset:0;z-index:30;background:var(--teal2);color:var(--sand);overflow-y:auto}
+#urge .wrap{padding-top:22px;padding-bottom:40px;display:grid;gap:18px;text-align:center}
+.clock{font-size:clamp(54px,16vw,84px);font-weight:800;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.breath{width:170px;height:170px;margin:4px auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(255,122,89,.55),rgba(255,122,89,.15));transition:transform 4s ease-in-out;font-weight:800;color:#fff}
+.breath.out{transform:scale(.68);transition-duration:6s}
+.prompt{font-size:20px;font-weight:600;min-height:3.2em;max-width:34em;margin:0 auto}
+.ur{background:rgba(255,255,255,.07);border-radius:14px;padding:14px 16px;text-align:left}
+.ur ul{margin:6px 0 0;padding-left:20px}
+#urge button{background:rgba(255,255,255,.1);color:var(--sand);border-color:rgba(255,255,255,.2)}
+#urge .go{background:var(--acc);color:#2a0f06;border:0;min-height:52px;font-size:17px}
+</style>
+<div id="urge" hidden role="dialog" aria-label="Ride out the urge"><div class="wrap">
+<div class="row" style="justify-content:space-between"><span class="small" style="opacity:.8">Ride it out</span><button id="uClose">Close</button></div>
+<div class="clock" id="uClock">10:00</div>
+<div class="breath" id="uBreath">Breathe in</div>
+<p class="prompt" id="uPrompt"></p>
+<div class="row" style="justify-content:center"><button class="go" id="uMade">It passed. I made it</button><button id="uMore">+5 min</button><button id="uSlip">I slipped</button></div>
+<div class="ur"><b>Try one now</b><p id="uSwap" style="margin:6px 0 0;font-size:18px;font-weight:600"></p><button id="uNext" style="margin-top:10px;min-height:38px">Another idea</button></div>
+<div class="ur"><b>Remember why</b><ul id="uReasons"></ul></div>
+</div></div>
+
+<script>
+{
+const K='steady.v1';
+const DEF={entries:[],days:{},reasons:['Be fully present with the people I care about','Go to bed without feeling ashamed','Have more energy and focus in the morning'],swaps:['Leave the room you are in','Go for a 10-minute walk','Text or call someone','Do 20 push-ups or squats','Take a shower','Put on music and tidy one small thing','Go somewhere public: a café, the gym, a store','Put the phone in another room and read'],examples:true,start:Date.now()};
+let S=null;
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!Array.isArray(S.entries))S=JSON.parse(JSON.stringify(DEF));
+const norm=()=>{if(!Array.isArray(S.habits))S.habits=[];if(!S.hdone||typeof S.hdone!=='object')S.hdone={};if(!S.hmiss||typeof S.hmiss!=='object')S.hmiss={};if(!S.days)S.days={}};norm();
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const dkey=d=>{d=new Date(d);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const kdate=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const localDT=d=>dkey(d)+'T'+p2(d.getHours())+':'+p2(d.getMinutes());
+const TRIG=['Bored','Stressed','Lonely','Tired','Anxious','Sad','Angry','Late night','Alone','In bed','Scrolling','Saw something','Rejected','Celebrating'];
+const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2200)};
+
+/* ---- routing ---- */
+const VIEWS=['home','log','patterns','toolkit'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+ VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+ render();scrollTo(0,0)}
+addEventListener('hashchange',route);
+
+/* ---- home ---- */
+function lastSlip(){let t=0;
+ S.entries.forEach(e=>{if(e.outcome==='slipped'&&e.ts>t)t=e.ts});
+ Object.keys(S.days).forEach(k=>{if(S.days[k]==='slip'){const d=kdate(k).getTime();if(d>t)t=d}});
+ return t||S.start}
+function renderHome(){
+ const now=new Date();
+ $('#today').textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
+ const a=kdate(dkey(lastSlip())),b=kdate(dkey(now));
+ $('#stSince').textContent=Math.max(0,Math.round((b-a)/864e5));
+ $('#stGood').textContent=Object.values(S.days).filter(v=>v==='good').length;
+ $('#stRes').textContent=S.entries.filter(e=>e.outcome==='resisted').length;
+ const st=S.days[dkey(now)];
+ $('#todayState').textContent=st==='good'?'Today is marked as a good day.':st==='slip'?'Today is marked as a slip. Tomorrow is a fresh day, and the good days you have still count.':'';
+ let h='';for(let i=27;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i),k=dkey(d),v=S.days[k];
+  h+=`<button data-k="${k}" class="${v==='good'?'g':v==='slip'?'s':''}${i===0?' t':''}" aria-label="${d.toDateString()}: ${v||'not marked'}">${d.getDate()}</button>`}
+ $('#strip').innerHTML=h;
+ renderHabits();
+ $('#homeReasons').innerHTML=S.reasons.map(r=>`<li>${esc(r)}</li>`).join('')||'<li class="muted">Add your reasons in Toolkit.</li>';
+}
+$('#strip').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,v=S.days[k];
+ if(!v)S.days[k]='good';else if(v==='good')S.days[k]='slip';else delete S.days[k];save();renderHome()});
+/* ---- habits ---- */
+const SUG=['Under 2 hours of screen time','Phone out of the bedroom at night','In bed by 11 pm','30 minutes of exercise','Talked to a friend or family member','Got outside','No phone for the first 30 minutes of the day','10 minutes of reading'];
+let hDay=0;
+const dayAgo=i=>{const n=new Date();return dkey(new Date(n.getFullYear(),n.getMonth(),n.getDate()-i))};
+function renderHabits(){const k=dayAgo(hDay),done=S.hdone[k]||[],miss=S.hmiss[k]||[];
+ $('#hdT').classList.toggle('on',hDay===0);$('#hdY').classList.toggle('on',hDay===1);
+ $('#habits').innerHTML=S.habits.length?S.habits.map(h=>{let dots='',c=0;for(let i=6;i>=0;i--){const kk=dayAgo(i),d=(S.hdone[kk]||[]).includes(h.id),m=(S.hmiss[kk]||[]).includes(h.id);if(d)c++;dots+=`<i class="${d?'d':m?'m':''}"></i>`}
+  const d=done.includes(h.id),m=miss.includes(h.id),id=esc(h.id),n=esc(h.name);
+  return `<div class="habit ${d?'done':m?'miss':''}"><div class="hn"><span>${n}</span><span class="wk" aria-label="Done ${c} of the last 7 days">${dots}<b>${c}/7</b></span></div><button class="hb ok" data-id="${id}" data-s="hdone" aria-pressed="${d}" aria-label="Done: ${n}">✓</button><button class="hb no" data-id="${id}" data-s="hmiss" aria-pressed="${m}" aria-label="Missed: ${n}">✕</button></div>`}).join('')
+  :'<p class="muted small" style="margin:0">No habits yet. Open "Add or remove habits" below to add your first one.</p>';
+ $('#hList').innerHTML=S.habits.map((h,i)=>`<li><span>${esc(h.name)}</span><button data-i="${i}" aria-label="Remove ${esc(h.name)}">✕</button></li>`).join('');
+ $('#hSug').innerHTML=SUG.filter(s=>!S.habits.some(h=>h.name===s)).map(s=>`<button type="button">${esc(s)}</button>`).join('')}
+$('#habits').addEventListener('click',e=>{const b=e.target.closest('.hb');if(!b)return;const k=dayAgo(hDay),id=b.dataset.id,s=b.dataset.s,o=s==='hdone'?'hmiss':'hdone',l=S[s][k]||[];
+ S[s][k]=l.includes(id)?l.filter(x=>x!==id):[...l,id];S[o][k]=(S[o][k]||[]).filter(x=>x!==id);save();renderHabits()});
+$('#hdT').onclick=()=>{hDay=0;renderHabits()};$('#hdY').onclick=()=>{hDay=1;renderHabits()};
+$('#hSug').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=$('#hName');i.value=b.textContent;i.focus();
+ const m=/\d+/.exec(i.value);if(m)i.setSelectionRange(m.index,m.index+m[0].length)});
+$('#hAdd').addEventListener('submit',e=>{e.preventDefault();const v=$('#hName').value.trim();if(!v)return;
+ S.habits.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:v});$('#hName').value='';save();renderHabits();toast('Habit added')});
+$('#hList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.c){S.habits.splice(+b.dataset.i,1);save();renderHabits()}else{b.dataset.c=1;b.textContent='Remove?'}});
+
+$('#markGood').onclick=()=>{S.days[dkey(new Date())]='good';save();renderHome();toast('Marked as a good day')};
+$('#markSlip').onclick=()=>{startLog('slipped');};
+
+/* ---- log ---- */
+let trig=[];
+$('#trigChips').innerHTML=TRIG.map(t=>`<button type="button" data-t="${t}">${t}</button>`).join('');
+$('#trigChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;
+ trig=trig.includes(t)?trig.filter(x=>x!==t):[...trig,t];b.classList.toggle('on')});
+const syncInt=()=>$('#intOut').textContent=$('#f-int').value+' / 10';
+$('#f-int').addEventListener('input',syncInt);
+const syncOut=()=>$('#refl').hidden=!$('#o-slip').checked;
+document.querySelectorAll('input[name=out]').forEach(r=>r.addEventListener('change',syncOut));
+function resetForm(){$('#logForm').reset();trig=[];document.querySelectorAll('#trigChips .on').forEach(b=>b.classList.remove('on'));
+ $('#f-when').value=localDT(new Date());syncInt();syncOut()}
+function startLog(outcome,did){resetForm();if(outcome==='slipped')$('#o-slip').checked=true;if(did)$('#f-did').value=did;syncOut();location.hash='log'}
+$('#logForm').addEventListener('submit',e=>{e.preventDefault();
+ const w=$('#f-when').value,ts=w?new Date(w).getTime():Date.now(),out=$('#o-slip').checked?'slipped':'resisted';
+ const en={id:Date.now().toString(36),ts,intensity:+$('#f-int').value,triggers:trig.slice(),note:$('#f-note').value.trim(),did:$('#f-did').value.trim(),outcome:out};
+ if(out==='slipped'){en.refl={before:$('#r-before').value.trim(),feel:$('#r-feel').value.trim(),next:$('#r-next').value.trim(),step:$('#r-step').value.trim()};S.days[dkey(ts)]='slip'}
+ S.entries.push(en);save();resetForm();renderLog();
+ toast(out==='slipped'?'Saved. Be kind to yourself tonight.':'Saved. That one counts.')});
+function renderLog(){
+ const L=[...S.entries].sort((a,b)=>b.ts-a.ts);
+ $('#hist').innerHTML=L.length?L.map(e=>{const r=e.refl||{};const q=(l,v)=>v?`<p><b>${l}</b> ${esc(v)}</p>`:'';
+  return `<article class="ent"><header><span>${esc(new Date(e.ts).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))} · strength ${e.intensity}</span><span class="tag ${e.outcome==='slipped'?'sl':'r'}">${e.outcome==='slipped'?'Slipped':'Rode it out'}</span></header>
+  ${e.triggers.length?`<p class="muted">${e.triggers.map(esc).join(' · ')}</p>`:''}${q('Moment:',e.note)}${q('Did:',e.did)}${q('Led up to it:',r.before)}${q('Feeling:',r.feel)}${q('Next time:',r.next)}${q('Step:',r.step)}
+  <button class="del" data-id="${esc(e.id)}">Delete</button></article>`}).join(''):'<p class="muted">Nothing logged yet.</p>';
+}
+$('#hist').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;
+ if(b.dataset.c){S.entries=S.entries.filter(x=>x.id!==b.dataset.id);save();renderLog()}else{b.dataset.c=1;b.textContent='Tap again to delete'}});
+
+/* ---- patterns ---- */
+function bars(el,rows){const m=Math.max(1,...rows.map(r=>r.r+r.s));
+ el.innerHTML=rows.map(r=>`<div class="bar"><span>${esc(r.k)}</span><div class="tr"><div class="a" style="width:${r.r/m*100}%"></div><div class="b" style="width:${r.s/m*100}%"></div></div><em>${r.r+r.s}</em></div>`).join('')}
+function tally(keyFn,order){const o={};S.entries.forEach(e=>[].concat(keyFn(e)).forEach(k=>{o[k]=o[k]||{k,r:0,s:0};o[k][e.outcome==='slipped'?'s':'r']++}));
+ let a=Object.values(o);return order?order.filter(k=>o[k]).map(k=>o[k]):a.sort((x,y)=>(y.r+y.s)-(x.r+x.s))}
+const band=t=>{const h=new Date(t).getHours();return h>=5&&h<12?'Morning':h<17&&h>=12?'Afternoon':h>=17&&h<21?'Evening':'Late night'};
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function renderPatterns(){const E=S.entries,n=E.length;
+ $('#patEmpty').hidden=n>=3;$('#patBody').hidden=n<3;if(n<3)return;
+ const res=E.filter(e=>e.outcome==='resisted').length;
+ $('#kTot').textContent=n;$('#kRate').textContent=Math.round(res/n*100)+'%';$('#kInt').textContent=(E.reduce((s,e)=>s+e.intensity,0)/n).toFixed(1);
+ const tr=tally(e=>e.triggers.length?e.triggers:['Nothing marked']),tm=tally(e=>band(e.ts),['Morning','Afternoon','Evening','Late night']),dy=tally(e=>DAYS[(new Date(e.ts).getDay()+6)%7],DAYS);
+ const topT=tr.find(r=>r.k!=='Nothing marked'),topB=[...tm].sort((x,y)=>(y.r+y.s)-(x.r+x.s))[0];
+ $('#finding').textContent=topT?`Your urges most often come when you're feeling ${topT.k.toLowerCase()}, and most often in the ${topB.k.toLowerCase()}.`.replace('in the late night','late at night'):`Most of your urges come in the ${topB.k.toLowerCase()}.`.replace('in the late night','late at night');
+ bars($('#bTrig'),tr);bars($('#bTime'),tm);bars($('#bDay'),dy)}
+
+/* ---- toolkit ---- */
+function renderTools(){$('#exNote').hidden=!S.examples;
+ const li=(arr,k)=>arr.map((x,i)=>`<li><span>${esc(x)}</span><button data-k="${k}" data-i="${i}" aria-label="Remove">✕</button></li>`).join('');
+ $('#lReasons').innerHTML=li(S.reasons,'reasons');$('#lSwaps').innerHTML=li(S.swaps,'swaps')}
+document.querySelectorAll('.add').forEach(f=>f.addEventListener('submit',e=>{e.preventDefault();const i=f.querySelector('input'),v=i.value.trim();if(!v)return;
+ S[f.dataset.k].push(v);S.examples=false;i.value='';save();renderTools()}));
+$('#v-toolkit').addEventListener('click',e=>{const b=e.target.closest('.list button');if(!b)return;S[b.dataset.k].splice(+b.dataset.i,1);S.examples=false;save();renderTools()});
+$('#bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Backup copied. Paste it somewhere private.')}catch(e){$('#bkIn').value=JSON.stringify(S);$('#bkIn').select();toast('Copy the text in the box below')}};
+$('#bkLoad').onclick=()=>{try{const d=JSON.parse($('#bkIn').value);if(!Array.isArray(d.entries))throw 0;S=d;norm();save();$('#bkIn').value='';render();toast('Backup restored')}catch(e){toast("That doesn't look like a backup")}};
+$('#wipe').onclick=function(){if(this.dataset.c){S=JSON.parse(JSON.stringify(DEF));S.start=Date.now();norm();save();render();this.textContent='Erase everything';delete this.dataset.c;toast('Everything erased')}else{this.dataset.c=1;this.textContent='Tap again to erase all'}};
+
+/* ---- share for feedback ---- */
+function report(n,notes){const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());let from;
+ if(n){from=new Date(t0);from.setDate(from.getDate()-(n-1))}
+ else{let m=t0.getTime();S.entries.forEach(e=>m=Math.min(m,e.ts));[...Object.keys(S.days),...Object.keys(S.hdone),...Object.keys(S.hmiss)].forEach(k=>m=Math.min(m,kdate(k).getTime()));from=kdate(dkey(m))}
+ const keys=[];for(const d=new Date(from);d<=t0;d.setDate(d.getDate()+1))keys.push(dkey(d));
+ const inR=new Set(keys),E=S.entries.filter(e=>inR.has(dkey(e.ts))).sort((a,b)=>a.ts-b.ts);
+ const fd=k=>kdate(k).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+ const L=[`STEADY SUMMARY: ${keys.length} days, ${fd(keys[0])} to ${fd(keys[keys.length-1])}`];
+ const res=E.filter(e=>e.outcome==='resisted').length,g=keys.filter(k=>S.days[k]==='good').length,sl=keys.filter(k=>S.days[k]==='slip').length;
+ L.push('','OVERVIEW',`- Urges logged: ${E.length} (rode it out ${res}, slipped ${E.length-res})`);
+ if(E.length)L.push(`- Average strength: ${(E.reduce((s,e)=>s+e.intensity,0)/E.length).toFixed(1)} / 10`);
+ L.push(`- Days marked good: ${g}, slip: ${sl}, not marked: ${keys.length-g-sl}`,`- Days since last slip: ${$('#stSince').textContent}`);
+ const tal=f=>{const o={};E.forEach(e=>[].concat(f(e)).forEach(k=>{o[k]=o[k]||[0,0];o[k][e.outcome==='slipped'?1:0]++}));return Object.entries(o).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1])};
+ if(E.length){L.push('','WHAT WAS GOING ON (rode it out / slipped)');tal(e=>e.triggers.length?e.triggers:['Nothing marked']).forEach(([k,[r,s]])=>L.push(`- ${k}: ${r} / ${s}`));
+  L.push('','TIME OF DAY (rode it out / slipped)');tal(e=>band(e.ts)).forEach(([k,[r,s]])=>L.push(`- ${k}: ${r} / ${s}`))}
+ if(S.habits.length){L.push('',`HABITS (done / missed / not marked, out of ${keys.length} days)`);
+  S.habits.forEach(h=>{let d=0,m=0;keys.forEach(k=>{if((S.hdone[k]||[]).includes(h.id))d++;else if((S.hmiss[k]||[]).includes(h.id))m++});L.push(`- ${h.name}: ${d} / ${m} / ${keys.length-d-m}`)})}
+ L.push('','DAY BY DAY');let any=0;
+ keys.forEach(k=>{const de=E.filter(e=>dkey(e.ts)===k),hd=S.habits.filter(h=>(S.hdone[k]||[]).includes(h.id)).map(h=>'did '+h.name),hm=S.habits.filter(h=>(S.hmiss[k]||[]).includes(h.id)).map(h=>'missed '+h.name),st=S.days[k];
+  if(!de.length&&!hd.length&&!hm.length&&!st)return;any=1;
+  L.push(fd(k)+(st?` [${st==='good'?'good day':'slip'}]`:''));
+  de.forEach(e=>{L.push(`  - ${new Date(e.ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}: urge, strength ${e.intensity}, ${e.outcome==='slipped'?'slipped':'rode it out'}${e.triggers.length?' ('+e.triggers.join(', ')+')':''}`);
+   if(notes){const r=e.refl||{};[['Moment',e.note],['Did',e.did],['Led up to it',r.before],['Feeling',r.feel],['Next time',r.next],['Step',r.step]].forEach(([a,b])=>{if(b)L.push(`      ${a}: ${b.replace(/\s+/g,' ')}`)})}});
+  if(hd.length||hm.length)L.push('  - Habits: '+[...hd,...hm].join('; '))});
+ if(!any)L.push('(Nothing logged in this period)');
+ if(S.reasons.length)L.push('','MY REASONS',...S.reasons.map(r=>'- '+r));
+ L.push('','Please look over this log and give me feedback: what patterns do you notice, and what might help me?');
+ return L.join('\n')}
+let rN=7;
+$('#rgSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rN=+b.dataset.n;[...$('#rgSel').children].forEach(x=>x.classList.toggle('on',x===b));$('#rOut').hidden=true});
+$('#rNotes').addEventListener('change',()=>$('#rOut').hidden=true);
+$('#rMake').onclick=()=>{$('#rText').value=report(rN,$('#rNotes').checked);$('#rOut').hidden=false;$('#rShare').hidden=!(navigator.share&&self===top)};
+$('#rCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#rText').value);toast('Copied. Paste it into Claude.')}catch(e){$('#rText').focus();$('#rText').select();toast('Select all the text and copy it')}};
+$('#rShare').onclick=()=>navigator.share({title:'Steady summary',text:$('#rText').value}).catch(()=>{});
+
+/* ---- urge mode ---- */
+const PROMPTS=["Urges rise, peak and fade. You don't have to act on this one.","Notice where you feel it in your body. Just watch it, like a wave.","Stand up and change rooms. Moving breaks the loop.","What do you actually need right now? Rest, company, a break from stress?","Put your phone somewhere you can't reach from where you are.","Read your reasons below. They're still true.","You've ridden these out before. This one will pass too."];
+let end=0,started=0,tick=null,swapI=0,pI=0;
+function openUrge(){started=Date.now();end=started+600000;pI=0;swapI=Math.floor(Math.random()*Math.max(1,S.swaps.length));
+ $('#uReasons').innerHTML=S.reasons.map(r=>`<li>${esc(r)}</li>`).join('')||'<li>Add your reasons in Toolkit.</li>';
+ showSwap();$('#urge').hidden=false;document.body.style.overflow='hidden';step();clearInterval(tick);tick=setInterval(step,1000)}
+function closeUrge(){clearInterval(tick);$('#urge').hidden=true;document.body.style.overflow=''}
+function showSwap(){$('#uSwap').textContent=S.swaps.length?S.swaps[swapI%S.swaps.length]:'Add swaps in Toolkit.'}
+function step(){const el=Math.floor((Date.now()-started)/1000),left=Math.max(0,Math.ceil((end-Date.now())/1000));
+ $('#uClock').textContent=left?Math.floor(left/60)+':'+p2(left%60):'Done';
+ const ph=el%10<4;const br=$('#uBreath');br.classList.toggle('out',!ph);br.textContent=ph?'Breathe in':'Breathe out';
+ $('#uPrompt').textContent=left?PROMPTS[Math.floor(el/30)%PROMPTS.length]:"Ten minutes. You stayed with it. How are you doing now?"}
+const mins=()=>Math.max(1,Math.round((Date.now()-started)/60000));
+$('#urgeBtn').onclick=openUrge;
+$('#uClose').onclick=closeUrge;
+$('#uMore').onclick=()=>{end=Math.max(end,Date.now())+300000;step()};
+$('#uNext').onclick=()=>{swapI++;showSwap()};
+$('#uMade').onclick=()=>{const m=mins();closeUrge();startLog('resisted',`Used the timer for ${m} min`);toast('Well done. Add what set it off, then save.')};
+$('#uSlip').onclick=()=>{closeUrge();startLog('slipped')};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#urge').hidden)closeUrge()});
+
+function render(){renderHome();renderLog();renderPatterns();renderTools()}
+resetForm();route();
+}
+</script>
+<script>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+</script>
+</body></html>
