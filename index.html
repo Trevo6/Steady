@@ -56,8 +56,26 @@ nav a.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
 <main id="v-home">
 <section class="hero"><div class="wrap">
 <div class="top"><span class="brand">Steady</span><span id="today" class="small"></span></div>
+<style>
+.sober{text-align:center;padding-top:18px}
+.sober .lbl{font-size:14px;font-weight:600;opacity:.85}
+.tm{display:flex;justify-content:center;gap:clamp(10px,4vw,22px);margin-top:4px;font-variant-numeric:tabular-nums}
+.tm div{display:grid;justify-items:center}
+.tm b{font-size:clamp(34px,10vw,52px);line-height:1;color:#fff}
+.tm i{font-style:normal;font-size:12px;opacity:.75;margin-top:4px}
+.lnk{background:none;border:0;color:var(--sand);text-decoration:underline;font-size:14px;font-weight:600;opacity:.85;min-height:40px}
+#sForm{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+#sForm input{padding:9px 10px;border-radius:10px;border:0;background:#fff;color:#13282a}
+#sForm button{background:var(--acc);color:#2a0f06;border:0}
+</style>
+<div class="sober"><span class="lbl">Sober for</span>
+<div class="tm" aria-live="off"><div><b id="sD">0</b><i>days</i></div><div><b id="sH">00</b><i>hours</i></div><div><b id="sM">00</b><i>min</i></div><div><b id="sS">00</b><i>sec</i></div></div>
+<button class="lnk" id="sEdit">Set start time</button>
+<form id="sForm" hidden><input type="datetime-local" id="sSince" aria-label="Sober since"><button>Save</button></form>
+<p class="small" id="sNote" hidden style="margin:4px 0 0;opacity:.8">Resets on its own when you log or mark a slip.</p>
+</div>
 <div class="big"><button id="urgeBtn">I'm having an urge</button></div>
-<div class="stats"><div><b id="stSince">0</b><span>days since last slip</span></div><div><b id="stGood">0</b><span>good days marked</span></div><div><b id="stRes">0</b><span>urges ridden out</span></div></div>
+<div class="stats"><div><b id="stBest">0</b><span>longest stretch</span></div><div><b id="stGood">0</b><span>good days marked</span></div><div><b id="stRes">0</b><span>urges ridden out</span></div></div>
 </div></section>
 <section class="sec"><div class="wrap">
 <h3>How's today going?</h3>
@@ -248,7 +266,7 @@ const DEF={entries:[],days:{},reasons:['Be fully present with the people I care 
 let S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!Array.isArray(S.entries))S=JSON.parse(JSON.stringify(DEF));
-const norm=()=>{if(!Array.isArray(S.habits))S.habits=[];if(!S.hdone||typeof S.hdone!=='object')S.hdone={};if(!S.hmiss||typeof S.hmiss!=='object')S.hmiss={};if(!S.days)S.days={}};norm();
+const norm=()=>{if(!Array.isArray(S.habits))S.habits=[];if(!S.hdone||typeof S.hdone!=='object')S.hdone={};if(!S.hmiss||typeof S.hmiss!=='object')S.hmiss={};if(!S.slipTs||typeof S.slipTs!=='object')S.slipTs={};if(!S.days)S.days={}};norm();
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -268,15 +286,30 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
 addEventListener('hashchange',route);
 
 /* ---- home ---- */
-function lastSlip(){let t=0;
- S.entries.forEach(e=>{if(e.outcome==='slipped'&&e.ts>t)t=e.ts});
- Object.keys(S.days).forEach(k=>{if(S.days[k]==='slip'){const d=kdate(k).getTime();if(d>t)t=d}});
- return t||S.start}
+/* ---- sober timer ---- */
+function slipTimes(){const t=S.entries.filter(e=>e.outcome==='slipped').map(e=>e.ts);
+ Object.keys(S.days).forEach(k=>{if(S.days[k]!=='slip')return;
+  if(!S.slipTs[k]){const n=kdate(k);n.setDate(n.getDate()+1);S.slipTs[k]=Math.min(n.getTime(),Date.now());save()}
+  t.push(S.slipTs[k])});
+ return t.filter(x=>x<=Date.now()).sort((a,b)=>a-b)}
+const base=()=>S.soberSince||S.start;
+function soberStart(){const t=slipTimes();return Math.max(base(),t.length?t[t.length-1]:0)}
+function longest(){const b=base(),p=[b,...slipTimes().filter(x=>x>b),Date.now()];let m=0;for(let i=1;i<p.length;i++)m=Math.max(m,p[i]-p[i-1]);return m}
+const fmtDur=ms=>{const d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60;return d?`${d} day${d===1?'':'s'}, ${h} hr`:h?`${h} hr ${m} min`:`${m} min`};
+function tickSober(){let s=Math.max(0,Math.floor((Date.now()-soberStart())/1000));
+ $('#sS').textContent=p2(s%60);s=Math.floor(s/60);$('#sM').textContent=p2(s%60);s=Math.floor(s/60);$('#sH').textContent=p2(s%24);$('#sD').textContent=Math.floor(s/24)}
+setInterval(()=>{if(!$('#v-home').hidden)tickSober()},1000);
+$('#sEdit').onclick=()=>{const f=$('#sForm');f.hidden=!f.hidden;$('#sNote').hidden=f.hidden;if(!f.hidden){$('#sSince').value=localDT(new Date(soberStart()));$('#sSince').max=localDT(new Date())}};
+$('#sForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#sSince').value;if(!v)return;
+ S.soberSince=Math.min(new Date(v).getTime(),Date.now());save();$('#sForm').hidden=true;$('#sNote').hidden=true;renderHome();
+ if(soberStart()>S.soberSince)toast('A slip you logged is more recent, so the timer counts from that');else toast('Start time saved')});
+
 function renderHome(){
  const now=new Date();
  $('#today').textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
- const a=kdate(dkey(lastSlip())),b=kdate(dkey(now));
- $('#stSince').textContent=Math.max(0,Math.round((b-a)/864e5));
+ tickSober();
+ const lg=longest(),ld=Math.floor(lg/864e5);
+ $('#stBest').textContent=ld?ld+'d':Math.floor(lg/36e5)+'h';
  $('#stGood').textContent=Object.values(S.days).filter(v=>v==='good').length;
  $('#stRes').textContent=S.entries.filter(e=>e.outcome==='resisted').length;
  const st=S.days[dkey(now)];
@@ -288,7 +321,7 @@ function renderHome(){
  $('#homeReasons').innerHTML=S.reasons.map(r=>`<li>${esc(r)}</li>`).join('')||'<li class="muted">Add your reasons in Toolkit.</li>';
 }
 $('#strip').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,v=S.days[k];
- if(!v)S.days[k]='good';else if(v==='good')S.days[k]='slip';else delete S.days[k];save();renderHome()});
+ if(!v)S.days[k]='good';else if(v==='good'){S.days[k]='slip';const n=kdate(k);n.setDate(n.getDate()+1);S.slipTs[k]=Math.min(n.getTime(),Date.now())}else{delete S.days[k];delete S.slipTs[k]}save();renderHome()});
 /* ---- habits ---- */
 const SUG=['Under 2 hours of screen time','Phone out of the bedroom at night','In bed by 11 pm','30 minutes of exercise','Talked to a friend or family member','Got outside','No phone for the first 30 minutes of the day','10 minutes of reading'];
 let hDay=0;
@@ -329,7 +362,7 @@ function startLog(outcome,did){resetForm();if(outcome==='slipped')$('#o-slip').c
 $('#logForm').addEventListener('submit',e=>{e.preventDefault();
  const w=$('#f-when').value,ts=w?new Date(w).getTime():Date.now(),out=$('#o-slip').checked?'slipped':'resisted';
  const en={id:Date.now().toString(36),ts,intensity:+$('#f-int').value,triggers:trig.slice(),note:$('#f-note').value.trim(),did:$('#f-did').value.trim(),outcome:out};
- if(out==='slipped'){en.refl={before:$('#r-before').value.trim(),feel:$('#r-feel').value.trim(),next:$('#r-next').value.trim(),step:$('#r-step').value.trim()};S.days[dkey(ts)]='slip'}
+ if(out==='slipped'){en.refl={before:$('#r-before').value.trim(),feel:$('#r-feel').value.trim(),next:$('#r-next').value.trim(),step:$('#r-step').value.trim()};S.days[dkey(ts)]='slip';S.slipTs[dkey(ts)]=Math.max(S.slipTs[dkey(ts)]||0,ts)}
  S.entries.push(en);save();resetForm();renderLog();
  toast(out==='slipped'?'Saved. Be kind to yourself tonight.':'Saved. That one counts.')});
 function renderLog(){
@@ -380,7 +413,7 @@ function report(n,notes){const now=new Date(),t0=new Date(now.getFullYear(),now.
  const res=E.filter(e=>e.outcome==='resisted').length,g=keys.filter(k=>S.days[k]==='good').length,sl=keys.filter(k=>S.days[k]==='slip').length;
  L.push('','OVERVIEW',`- Urges logged: ${E.length} (rode it out ${res}, slipped ${E.length-res})`);
  if(E.length)L.push(`- Average strength: ${(E.reduce((s,e)=>s+e.intensity,0)/E.length).toFixed(1)} / 10`);
- L.push(`- Days marked good: ${g}, slip: ${sl}, not marked: ${keys.length-g-sl}`,`- Days since last slip: ${$('#stSince').textContent}`);
+ L.push(`- Days marked good: ${g}, slip: ${sl}, not marked: ${keys.length-g-sl}`,`- Sober for: ${fmtDur(Date.now()-soberStart())} (longest stretch: ${fmtDur(longest())})`);
  const tal=f=>{const o={};E.forEach(e=>[].concat(f(e)).forEach(k=>{o[k]=o[k]||[0,0];o[k][e.outcome==='slipped'?1:0]++}));return Object.entries(o).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1])};
  if(E.length){L.push('','WHAT WAS GOING ON (rode it out / slipped)');tal(e=>e.triggers.length?e.triggers:['Nothing marked']).forEach(([k,[r,s]])=>L.push(`- ${k}: ${r} / ${s}`));
   L.push('','TIME OF DAY (rode it out / slipped)');tal(e=>band(e.ts)).forEach(([k,[r,s]])=>L.push(`- ${k}: ${r} / ${s}`))}
